@@ -17,6 +17,15 @@ export function getWeatherScene(code, isDay) {
   return isDay === 0 && kind === 'clear' ? 'night' : kind;
 }
 
+/** The icon for a current, hourly or daily record: overcast, night variants, or the weather group. */
+export function weatherIconKind(code, isDay) {
+  const kind = getWeatherKind(code);
+  if (code === 1006 || code === 1009) return 'overcast';
+  if (isDay === 0 && kind === 'clear') return 'night';
+  if (isDay === 0 && kind === 'clouds') return 'night-clouds';
+  return kind;
+}
+
 export function temperature(value, unit = 'c') {
   return Math.round(unit === 'f' ? value * 9 / 5 + 32 : value);
 }
@@ -29,8 +38,16 @@ export function pressureInMm(millibars) {
   return Math.round(millibars * 0.750061683);
 }
 
-const CITY_NAMES = { Astana: 'Астана', Almaty: 'Алматы', London: 'Лондон', Tokyo: 'Токио', Moscow: 'Москва', Paris: 'Париж', 'New York': 'Нью-Йорк', Dubai: 'Дубай', Istanbul: 'Стамбул' };
-const COUNTRY_NAMES = { Kazakhstan: 'Казахстан', Russia: 'Россия', 'United Kingdom': 'Великобритания', Japan: 'Япония', France: 'Франция', 'United States of America': 'США', 'United Arab Emirates': 'ОАЭ', Turkey: 'Турция', Turkiye: 'Турция' };
+const CITY_NAMES = {
+  Astana: 'Астана', Almaty: 'Алматы', Shymkent: 'Шымкент', Karaganda: 'Караганда', Aktobe: 'Актобе', Atyrau: 'Атырау', Aktau: 'Актау', Pavlodar: 'Павлодар',
+  Bishkek: 'Бишкек', Tashkent: 'Ташкент', Moscow: 'Москва', 'Saint Petersburg': 'Санкт-Петербург', London: 'Лондон', Paris: 'Париж', Berlin: 'Берлин', Rome: 'Рим',
+  Istanbul: 'Стамбул', Dubai: 'Дубай', Tokyo: 'Токио', Seoul: 'Сеул', Beijing: 'Пекин', Singapore: 'Сингапур', 'New York': 'Нью-Йорк', Phoenix: 'Финикс', Bergen: 'Берген',
+};
+const COUNTRY_NAMES = {
+  Kazakhstan: 'Казахстан', Kyrgyzstan: 'Киргизия', Uzbekistan: 'Узбекистан', Russia: 'Россия', 'United Kingdom': 'Великобритания', France: 'Франция', Germany: 'Германия',
+  Italy: 'Италия', Norway: 'Норвегия', Japan: 'Япония', 'South Korea': 'Южная Корея', China: 'Китай', Singapore: 'Сингапур', 'United States of America': 'США',
+  USA: 'США', 'United Arab Emirates': 'ОАЭ', Turkey: 'Турция', Turkiye: 'Турция',
+};
 
 export const cityName = (name) => Object.hasOwn(CITY_NAMES, name) ? CITY_NAMES[name] : name;
 export const countryName = (name) => Object.hasOwn(COUNTRY_NAMES, name) ? COUNTRY_NAMES[name] : name;

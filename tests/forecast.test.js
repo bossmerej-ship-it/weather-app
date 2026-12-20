@@ -132,6 +132,8 @@ test('weather observations are derived from actual forecasts and disappear witho
   assert.equal(weatherObservation(payload, 'f'), 'К 19:00 похолодает до 34°F.');
   payload.forecast.forecastday[0].hour = [hour('2026-11-03 17:00', 5, '+05:00', { chance_of_rain: 10, chance_of_snow: 70 })];
   assert.equal(weatherObservation(payload), 'В ближайшие часы вероятность снега — до 70%.');
+  payload.forecast.forecastday[0].hour = [hour('2026-11-03 17:00', 5, '+05:00', { chance_of_rain: 3, chance_of_snow: 0 })];
+  assert.equal(weatherObservation(payload), 'Осадки в ближайшие часы маловероятны.');
   assert.equal(weatherObservation({}), null);
   assert.equal(weatherObservation(weather([day('2026-11-03', [hour('2026-11-03 17:00', 5)])], '2026-11-03 17:27')), null);
 });

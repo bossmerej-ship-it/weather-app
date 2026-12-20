@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { requestDashboardWeather, requestWeather } from '../src/services/weather.js';
+import { requestDashboardWeather, requestWeather, searchCities } from '../src/services/weather.js';
 
 const data = {
   location: { name: 'Astana', country: 'Kazakhstan' },
@@ -156,4 +156,48 @@ test('a cancelled or terminally invalid forecast request does not start a fallba
   calls = 0;
   await assert.rejects(requestDashboardWeather('zzzz', { apiKey: 'test-key', fetcher: async () => { calls += 1; return response({ error: { code: 1006 } }, 400); } }), { code: 'not-found' });
   assert.equal(calls, 1);
+});
+
+test('city suggestions skip short queries and missing keys before any request', async () => {
+  let calls = 0;
+  const fetcher = async () => { calls += 1; return response([]); };
+  assert.deepEqual(await searchCities(' a ', { apiKey: 'test-key', fetcher }), []);
+  assert.deepEqual(await searchCities(undefined, { apiKey: 'test-key', fetcher }), []);
+  await assert.rejects(searchCities('Almaty', { fetcher }), { code: 'configuration' });
+  await assert.rejects(searchCities('Almaty', { apiKey: 'your_weatherapi_key', fetcher }), { code: 'configuration' });
+  assert.equal(calls, 0);
+});
+
+test('city suggestions are validated, de-duplicated, limited and load by location id', async () => {
+  let requested;
+  const results = await searchCities('  alm ', { apiKey: 'test-key', limit: 2, fetcher: async (url) => {
+    requested = new URL(url);
+    return response([
+      { id: 2801268, name: 'Almaty', region: 'Almaty', country: 'Kazakhstan', lat: 43.25, lon: 76.95 },
+      { id: 2801268, name: 'Almaty', region: '', country: 'Kazakhstan' },
+      { id: 'x', name: 'Broken', country: 'Nowhere' },
+      { id: 5, name: '  ', country: 'Nowhere' },
+      { id: 7, name: 'Almada', region: 'Setubal', country: 'Portugal' },
+      { id: 9, name: 'Almere', region: 'Flevoland', country: 'Netherlands' },
+    ]);
+  } });
+  assert.equal(requested.pathname, '/v1/search.json');
+  assert.equal(requested.searchParams.get('q'), 'alm');
+  assert.deepEqual(results, [
+    { id: 2801268, name: 'Almaty', region: '', country: 'Kazakhstan', query: 'id:2801268' },
+    { id: 7, name: 'Almada', region: 'Setubal', country: 'Portugal', query: 'id:7' },
+  ]);
+});
+
+test('city suggestion failures never leak provider messages and aborts stay aborts', async () => {
+  await assert.rejects(searchCities('Almaty', { apiKey: 'test-key', fetcher: async () => response({ error: { code: 2007, message: 'PRIVATE' } }, 403) }), (error) => {
+    assert.equal(error.code, 'quota');
+    assert.ok(!error.message.includes('PRIVATE'));
+    return true;
+  });
+  await assert.rejects(searchCities('Almaty', { apiKey: 'test-key', fetcher: async () => response({ unexpected: true }) }), { code: 'unavailable' });
+  await assert.rejects(searchCities('Almaty', { apiKey: 'test-key', fetcher: async () => { throw new TypeError('offline'); } }), { code: 'unavailable' });
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(searchCities('Almaty', { apiKey: 'test-key', signal: controller.signal, fetcher: async () => response([]) }), { name: 'AbortError' });
 });

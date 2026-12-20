@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { requestDashboardWeather } from '../services/weather';
 
-export function useWeather() {
+export function useWeather(initialQuery = 'Astana') {
   const [state, setState] = useState({ weather: null, loading: true, error: null, forecastUnavailable: false });
   const controller = useRef(null);
   const requestId = useRef(0);
-  const lastQuery = useRef('Astana');
+  const lastQuery = useRef(initialQuery);
 
   const load = useCallback(async (query) => {
     if (!query.trim()) return null;
@@ -39,7 +39,9 @@ export function useWeather() {
 
   useEffect(() => {
     let disposed = false;
-    queueMicrotask(() => { if (!disposed) load('Astana'); });
+    // The first city is read once; later changes go through load().
+    const firstQuery = lastQuery.current;
+    queueMicrotask(() => { if (!disposed) load(firstQuery); });
     return () => {
       disposed = true;
       requestId.current += 1;

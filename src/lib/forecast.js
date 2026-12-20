@@ -116,11 +116,15 @@ export function weatherObservation(weather, unit = 'c') {
   }
   const wet = hours.filter((hour) => precipitationChance(hour) !== null)
     .toSorted((a, b) => precipitationChance(b) - precipitationChance(a))[0];
-  if (wet && precipitationChance(wet) > 0) {
+  // A few percent is noise: only a real chance is worth a headline.
+  if (wet && precipitationChance(wet) >= 20) {
     return `В ближайшие часы вероятность ${precipitationType(wet) === 'snow' ? 'снега' : 'дождя'} — до ${precipitationChance(wet)}%.`;
   }
   if (hours.every((hour) => hour.precip_mm === 0 && hour.chance_of_rain === 0 && hour.chance_of_snow === 0)) {
     return 'В прогнозе на ближайшие часы осадков нет.';
+  }
+  if (wet && hours.every((hour) => precipitationChance(hour) !== null)) {
+    return 'Осадки в ближайшие часы маловероятны.';
   }
   return null;
 }
