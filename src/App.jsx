@@ -1,16 +1,18 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { ArrowDown, ArrowUpRight, ChevronDown, LoaderCircle } from 'lucide-react';
+import { ArrowUpRight, LoaderCircle, Search } from 'lucide-react';
 import { AtmosphereControls } from './components/AtmosphereControls';
-import { CurrentWeather } from './components/CurrentWeather';
 import { CitySearchDialog } from './components/CitySearchDialog';
-import { DailyForecast, HourlyForecast } from './components/ForecastPanels';
-import { Reveal } from './components/Reveal';
+import { CurrentWeather } from './components/CurrentWeather';
+import { DailyForecast } from './components/DailyForecast';
+import {
+  FeelsLikeTile, HumidityTile, PrecipitationTile, PressureTile, SunTile, UvTile, VisibilityTile, WindTile,
+} from './components/DetailTiles';
+import { HourlyForecast } from './components/HourlyForecast';
 import { SceneBackground } from './components/SceneBackground';
-import { SunDetails } from './components/SunDetails';
+import { TopBar } from './components/TopBar';
 import { WeatherError } from './components/WeatherFeedback';
-import { WeatherMetrics } from './components/WeatherMetrics';
 import { useGeolocation } from './hooks/useGeolocation';
-import { usePreference, validBoolean, validUnit } from './hooks/usePreferences';
+import { usePreference, useRecentCities, validBoolean, validUnit } from './hooks/usePreferences';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useWeather } from './hooks/useWeather';
 import { weatherObservation } from './lib/forecast';
@@ -18,8 +20,17 @@ import { cityName, getWeatherScene, temperature } from './lib/weather';
 import './WeatherPalette.css';
 import './App.css';
 
+const THEME_COLORS = { clear: '#3d78ad', clouds: '#56718a', rain: '#2c4a61', snow: '#5f7d95', storm: '#23364a', fog: '#6f8594', night: '#0c1730' };
+
+function DashboardSkeleton() {
+  return <div className="dashboard" aria-hidden="true">
+    {['hourly', 'daily', 'tile', 'tile', 'tile', 'tile', 'tile', 'tile'].map((kind, index) => <div key={index} className={`card skeleton skeleton-${kind}`} />)}
+  </div>;
+}
+
 export default function App() {
-  const { weather, loading, error, load, retry, forecastUnavailable } = useWeather();
+  const { recent, remember, clear: clearRecent } = useRecentCities();
+  const { weather, loading, error, load, retry, forecastUnavailable } = useWeather(recent[0]?.query ?? 'Astana');
   const geo = useGeolocation();
   const [unit, setUnit] = usePreference('unit', 'c', validUnit);
   const [paused, setPaused] = usePreference('paused', false, validBoolean);
@@ -36,7 +47,10 @@ export default function App() {
 
   async function loadAndClose(query) {
     const result = await load(query);
-    if (result) setSearchOpen(false);
+    if (result) {
+      remember(result.location);
+      setSearchOpen(false);
+    }
     return result;
   }
   function search(query) { geo.cancel(); return loadAndClose(query); }
@@ -51,16 +65,6 @@ export default function App() {
     if (result) setSearchOpen(false);
   }
 
-  function goToForecast(event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    const target = document.getElementById('forecast');
-    if (!target) return;
-    event.preventDefault();
-    if (window.location.hash !== '#forecast') window.history.pushState(null, '', '#forecast');
-    target.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
-    target.focus({ preventScroll: true });
-  }
-
   useLayoutEffect(() => {
     // The browser can resolve the fragment before React mounts the forecast.
     if (window.location.hash === '#forecast' && window.scrollY === 0) {
@@ -72,51 +76,74 @@ export default function App() {
     document.title = weather ? cityName(weather.location.name) + ' ' + temperature(weather.current.temp_c, unit) + '°' + unit.toUpperCase() + ' — NEBO' : 'NEBO — погода по часам и дням';
   }, [weather, unit]);
 
-  return <div className={'weather-app ' + (!motion ? 'app-motion-paused' : '')} data-scene={scene} data-day={isDay}>
+  useEffect(() => {
+    const color = THEME_COLORS[isDay ? scene : 'night'] ?? THEME_COLORS.clear;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  }, [scene, isDay]);
+
+  useEffect(() => {
+    // "/" or Ctrl/Cmd+K opens the city search, unless the user is typing somewhere.
+    function shortcut(event) {
+      const typing = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
+      const palette = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
+      if (palette || (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey)) {
+        if (document.querySelector('dialog[open]')) return;
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
+  const current = weather?.current;
+  return <div className={'weather-app' + (motion ? '' : ' app-motion-paused')} data-scene={scene} data-day={isDay}>
     <a className="skip-link" href="#forecast">Перейти к прогнозу</a>
     <SceneBackground scene={scene} motion={motion} intensity={intensity} isDay={isDay} />
-    <main id="weather-main">
-      <section className="sky-hero" aria-label="Погода сейчас">
-        <header className="hero-header"><a href="/" className="brand" aria-label="NEBO — на главную">NEBO<span aria-hidden="true">.</span></a>
-        </header>
-        <div className="hero-weather">
-          {weather ? <CurrentWeather weather={weather} unit={unit} loading={loading} onChooseCity={() => setSearchOpen(true)} /> :
-            <div className="hero-empty">{loading ? <><LoaderCircle size={24} className="spin" aria-hidden="true" /><p role="status">Загружаем погоду…</p></> : <>
-              {!searchOpen && feedback && <WeatherError error={feedback} onRetry={retryAndClose} />}
-              <button className="empty-city-button" type="button" onClick={() => setSearchOpen(true)}>Выбрать город<ChevronDown size={20} /></button>
-            </>}</div>}
-          {weather && loading && <p className="hero-loading" role="status">Обновляем погоду…</p>}
-          {weather && feedback && !searchOpen && <WeatherError error={feedback} onRetry={retryAndClose} />}
-        </div>
-        <a className="forecast-cue" href="#forecast" onClick={goToForecast} aria-label="Перейти к прогнозу"><ArrowDown size={20} aria-hidden="true" /></a>
+    <TopBar unit={unit} setUnit={setUnit} onSearch={() => setSearchOpen(true)} onLocate={locate} locating={geo.locating} />
+    <main id="weather-main" className="page">
+      <section className="hero" aria-label="Погода сейчас">
+        {weather ? <CurrentWeather weather={weather} unit={unit} loading={loading} observation={observation} onChooseCity={() => setSearchOpen(true)} /> :
+          <div className="hero-empty">{loading ? <p className="hero-status" role="status"><LoaderCircle size={22} className="spin" aria-hidden="true" />Загружаем погоду…</p> : <>
+            <h1 className="hero-empty-title">Погода в любом городе</h1>
+            {!searchOpen && feedback && <WeatherError error={feedback} onRetry={retryAndClose} />}
+            <button className="hero-empty-button" type="button" onClick={() => setSearchOpen(true)}><Search size={18} aria-hidden="true" />Выбрать город</button>
+          </>}</div>}
+        {weather && loading && <p className="hero-updating" role="status"><LoaderCircle size={14} className="spin" aria-hidden="true" />Обновляем погоду…</p>}
+        {weather && feedback && !searchOpen && <WeatherError error={feedback} onRetry={retryAndClose} />}
       </section>
-      <section className="forecast-shell" id="forecast" aria-labelledby="forecast-label" tabIndex={-1}>
-        <div className="forecast-container">
-          <Reveal motion={motion}><div className="forecast-intro"><div><p id="forecast-label" className="eyebrow">Прогноз</p><h2>{weather ? cityName(weather.location.name) : 'Погода по часам и дням'}</h2>{observation && <p className="forecast-observation">{observation}</p>}</div>
-            <div className="forecast-tools"><button type="button" className="change-city" onClick={() => setSearchOpen(true)}>Другой город<ChevronDown size={15} /></button>
-              <div className="unit-switch" role="group" aria-label="Единицы температуры">{['c','f'].map(value => <button key={value} type="button" onClick={() => setUnit(value)} aria-pressed={unit === value} aria-label={value === 'c' ? 'Градусы Цельсия' : 'Градусы Фаренгейта'}>°{value.toUpperCase()}</button>)}</div>
-            </div></div></Reveal>
-          {forecastUnavailable && <div className="forecast-unavailable">
-            <span role="status">Прогноз пока недоступен. Текущая погода показана выше.</span>
+
+      <section id="forecast" className="forecast" aria-label="Прогноз и подробности" tabIndex={-1}>
+        {!weather && loading && <DashboardSkeleton />}
+        {weather && <div className="dashboard" aria-busy={loading}>
+          {forecastUnavailable && <div className="card forecast-unavailable">
+            <span role="status">Прогноз по часам и дням пока недоступен. Показана текущая погода.</span>
             <button onClick={retryAndClose} type="button" disabled={loading}>Повторить</button>
           </div>}
-          {weather && <div className="forecast-content" aria-busy={loading}>
-            <Reveal motion={motion}><HourlyForecast weather={weather} unit={unit} motion={motion} /></Reveal>
-            <Reveal motion={motion}>
-              <div className="forecast-matte">
-                <DailyForecast weather={weather} unit={unit} />
-                <div className="details-layout">
-                  <WeatherMetrics current={weather.current} />
-                  <SunDetails weather={weather} />
-                </div>
-              </div>
-            </Reveal>
-          </div>}
-          <Reveal motion={motion}><AtmosphereControls selected={selected} setSelected={setSelected} paused={paused} setPaused={setPaused} reducedMotion={reducedMotion} /></Reveal>
-          <footer className="site-footer"><span>NEBO</span><p>Погода по местному времени города.</p><a href="https://github.com/bossmerej-ship-it/weather-app" target="_blank" rel="noreferrer">GitHub<ArrowUpRight size={14} aria-hidden="true" /></a></footer>
-        </div>
+          <HourlyForecast weather={weather} unit={unit} motion={motion} />
+          <DailyForecast weather={weather} unit={unit} />
+          <WindTile current={current} />
+          <SunTile weather={weather} />
+          <FeelsLikeTile current={current} unit={unit} />
+          <HumidityTile current={current} unit={unit} />
+          <PrecipitationTile weather={weather} />
+          <UvTile current={current} />
+          <PressureTile current={current} />
+          <VisibilityTile current={current} />
+          <AtmosphereControls selected={selected} setSelected={setSelected} paused={paused} setPaused={setPaused} reducedMotion={reducedMotion} />
+        </div>}
+        {!weather && !loading && <div className="dashboard">
+          <AtmosphereControls selected={selected} setSelected={setSelected} paused={paused} setPaused={setPaused} reducedMotion={reducedMotion} />
+        </div>}
       </section>
+
+      <footer className="site-footer">
+        <span className="site-footer-brand">NEBO</span>
+        <p>Данные <a href="https://www.weatherapi.com/" target="_blank" rel="noreferrer">WeatherAPI</a>. Время показано по часовому поясу города.</p>
+        <a className="site-footer-link" href="https://github.com/bossmerej-ship-it/weather-app" target="_blank" rel="noreferrer">GitHub<ArrowUpRight size={14} aria-hidden="true" /></a>
+      </footer>
     </main>
-    <CitySearchDialog open={searchOpen} onClose={closeSearch} onSearch={search} onGeolocation={locate} loading={loading} locating={geo.locating} activeCity={weather?.location.name} feedback={feedback} onRetry={retryAndClose} />
+    <CitySearchDialog open={searchOpen} onClose={closeSearch} onSearch={search} onGeolocation={locate} loading={loading} locating={geo.locating}
+      activeCity={weather?.location.name} feedback={feedback} onRetry={retryAndClose} recent={recent} onClearRecent={clearRecent} />
   </div>;
 }

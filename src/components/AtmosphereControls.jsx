@@ -1,4 +1,4 @@
-import { RotateCw } from 'lucide-react';
+import { Palette, RotateCw } from 'lucide-react';
 import { SCENES } from '../lib/scenes';
 import { WeatherIcon } from './WeatherIcon';
 import './AtmosphereControls.css';
@@ -6,11 +6,9 @@ import './AtmosphereControls.css';
 export function AtmosphereControls({ selected, setSelected, paused, setPaused, reducedMotion }) {
   const moving = !paused && !reducedMotion;
   return (
-    <section className="appearance-settings" aria-labelledby="appearance-title">
-      <div className="appearance-heading">
-        <div className="appearance-copy"><h2 id="appearance-title">Оформление</h2>
-          <p>{selected === 'auto' ? 'Фон следует погоде и времени города.' : 'Фон выбран вручную. Прогноз не меняется.'}</p>
-        </div>
+    <section className="card appearance-card" aria-labelledby="appearance-title">
+      <div className="card-header">
+        <h2 id="appearance-title" className="card-title"><Palette size={15} aria-hidden="true" />Фон</h2>
         <button className="appearance-motion" type="button" role="switch" aria-label="Анимация неба"
           aria-checked={moving} disabled={reducedMotion} onClick={() => setPaused(!paused)}
           aria-describedby={reducedMotion ? 'appearance-motion-hint' : undefined}
@@ -20,10 +18,13 @@ export function AtmosphereControls({ selected, setSelected, paused, setPaused, r
       </div>
       <div className="appearance-scenes" role="group" aria-label="Атмосфера фона">
         {SCENES.map(({ id, label }) => <button className="appearance-scene" key={id} type="button" onClick={() => setSelected(id)} aria-pressed={selected === id}>
-          {id === 'auto' ? <RotateCw size={21} strokeWidth={1.7} aria-hidden="true" /> : <WeatherIcon kind={id} size={23} />}<span>{label}</span>
+          {id === 'auto' ? <RotateCw size={20} strokeWidth={1.8} aria-hidden="true" /> : <WeatherIcon kind={id} size={22} />}<span>{label}</span>
         </button>)}
       </div>
-      {reducedMotion && <p className="appearance-motion-hint" id="appearance-motion-hint">Движение отключено в настройках устройства.</p>}
+      <p className="tile-note appearance-note" id={reducedMotion ? 'appearance-motion-hint' : undefined}>
+        {reducedMotion ? 'Движение отключено в настройках устройства. '
+          : ''}{selected === 'auto' ? 'Небо следует погоде и времени суток в городе. Нажмите на свободное небо, чтобы поднять ветер.' : 'Фон выбран вручную, прогноз не меняется.'}
+      </p>
     </section>
   );
 }

@@ -1,79 +1,39 @@
-.daily-legend, .daily-row {
-  display: grid;
-  grid-template-columns: minmax(6rem, 1fr) minmax(8rem, 1.6fr) 3.5rem minmax(4rem, 1.5fr) 3.5rem 6.25rem;
-  align-items: center;
-  column-gap: clamp(12px, 1.7vw, 24px);
-}
-
-.daily-legend {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
-.daily-legend > span:first-child { grid-column: span 2; text-align: left; }
-.daily-legend > span:last-child { text-align: right; }
+.daily-card { display: flex; flex-direction: column; }
+.daily-list { display: grid; flex: 1; align-content: space-between; }
 .daily-row {
-  --day-range-accent: var(--weather-cloud);
-  min-height: 78px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px 48px minmax(80px, 1.1fr) 48px;
+  align-items: center;
+  column-gap: 14px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
 }
-.daily-row[data-weather-kind="clear"] { --day-range-accent: var(--weather-sun); }
-.daily-row:is([data-weather-kind="rain"], [data-weather-kind="snow"], [data-weather-kind="storm"]) {
-  --day-range-accent: var(--weather-ice);
+.daily-row:first-child { border-top: 0; padding-top: 2px; }
+.daily-day { min-width: 0; }
+.daily-day strong { display: block; font-size: 17px; font-weight: 750; letter-spacing: -.01em; }
+.daily-day > span { display: block; margin-top: 3px; overflow: hidden; color: var(--ink-muted); font-size: 13px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.daily-sky { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.daily-chance { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-muted); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.daily-chance:is([data-level="some"], [data-level="high"]) { color: var(--weather-ice); }
+.daily-chance[data-level="low"] { opacity: .7; }
+.daily-low, .daily-high { font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.daily-low { color: var(--ink-muted); font-weight: 600; text-align: right; }
+.daily-high { font-weight: 750; }
+.daily-bar { position: relative; height: 6px; border-radius: 99px; background: rgb(255 255 255 / .12); }
+.daily-bar > span {
+  position: absolute; top: 0; bottom: 0; left: var(--start); right: var(--end); min-width: 6px;
+  border-radius: inherit; background: linear-gradient(90deg, var(--from), var(--to));
+  box-shadow: 0 0 12px -2px var(--to);
 }
-.daily-day { min-width: 0; overflow-wrap: anywhere; }
-.daily-day strong { display: block; font-size: 16px; font-weight: 650; }
-.daily-day > span { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
-.daily-condition { display: flex; align-items: center; gap: 10px; min-width: 0; color: #e1ecf6; font-size: 14px; line-height: 1.45; }
-.daily-condition > span { min-width: 0; overflow-wrap: anywhere; }
-.daily-low, .daily-high { font-size: 17px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
-.daily-low { color: var(--muted); }
-.daily-high { font-weight: 650; }
-.daily-chance { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--muted); font-size: 14px; white-space: nowrap; }
-.daily-chance[data-precipitation="possible"] { color: var(--weather-ice); }
-
-.daily-range {
-  position: relative;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: #e7f3ff30;
-}
-
-.daily-range > span {
-  position: absolute;
-  top: 0;
-  left: var(--range-start);
-  width: var(--range-width);
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--day-range-accent) 62%, var(--matte-surface)), var(--day-range-accent));
+.daily-bar > span[data-single] { left: clamp(0px, calc(var(--start) - 3px), calc(100% - 6px)); right: auto; width: 6px; }
+.daily-bar > i {
+  position: absolute; top: 50%; left: var(--now); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgb(8 24 44 / .55);
 }
 
-.daily-range > [data-single-temperature] {
-  left: clamp(0px, calc(var(--range-start) - 2px), calc(100% - 4px));
-  width: 4px;
-  background: var(--day-range-accent);
-}
-
-.daily-note { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
-
-@media (max-width: 720px) {
-  .daily-legend { display: none; }
-  .daily-rows { border-top: 1px solid var(--line); }
-  .daily-row {
-    grid-template-columns: 3rem minmax(0, 3fr) minmax(0, 1fr) 3rem 3.75rem;
-    grid-template-areas: "day day condition condition condition" "low range range high chance";
-    gap: 9px;
-  }
-  .daily-day { grid-area: day; }
-  .daily-condition { grid-area: condition; justify-self: end; }
-  .daily-low { grid-area: low; }
-  .daily-range { grid-area: range; }
-  .daily-high { grid-area: high; }
-  .daily-chance { grid-area: chance; padding-left: 3px; }
+@media (max-width: 639px) {
+  .daily-row { grid-template-columns: minmax(0, 1fr) 44px 40px minmax(56px, 1fr) 40px; column-gap: 10px; }
+  .daily-day strong { font-size: 16px; }
+  .daily-date { display: none; }
+  .daily-low, .daily-high { font-size: 16px; }
 }
