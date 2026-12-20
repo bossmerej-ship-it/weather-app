@@ -46,6 +46,45 @@ async function requestEndpoint(endpoint, query, { apiKey, signal, fetcher = fetc
   return data;
 }
 
+/** City suggestions for the search dialog. Each result loads by WeatherAPI's stable location id. */
+export async function searchCities(query, { apiKey, signal, fetcher = fetch, limit = 6 } = {}) {
+  const normalized = typeof query === 'string' ? query.trim() : '';
+  if (normalized.length < 2) return [];
+  if (!apiKey || apiKey === 'your_weatherapi_key') throw mapWeatherError(1002);
+
+  signal?.throwIfAborted();
+  const params = new URLSearchParams({ key: apiKey, q: normalized });
+  let response;
+  let data;
+  try {
+    response = await fetcher(`https://api.weatherapi.com/v1/search.json?${params}`, { signal });
+    signal?.throwIfAborted();
+    data = await response.json();
+    signal?.throwIfAborted();
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (error?.name === 'AbortError') throw error;
+    throw mapWeatherError();
+  }
+  if (!response.ok || !Array.isArray(data)) throw mapWeatherError(data?.error?.code);
+
+  const seen = new Set();
+  const results = [];
+  for (const item of data) {
+    if (!Number.isSafeInteger(item?.id) || item.id <= 0 || seen.has(item.id) || !hasText(item.name) || !hasText(item.country)) continue;
+    seen.add(item.id);
+    results.push({
+      id: item.id,
+      name: item.name.trim(),
+      region: hasText(item.region) && item.region.trim() !== item.name.trim() ? item.region.trim() : '',
+      country: item.country.trim(),
+      query: `id:${item.id}`,
+    });
+    if (results.length >= limit) break;
+  }
+  return results;
+}
+
 /** Keep the original current-weather request available for recovery and existing consumers. */
 export function requestWeather(query, options) {
   return requestEndpoint('current', query, options);

@@ -1,48 +1,42 @@
+/* Scene tokens: cards are tinted glass over the live sky, tuned per weather and time of day. */
 .weather-app {
-  --ink: #f7fbff;
-  --muted: #d2e2ef;
-  --line: #e7f3ff30;
-  --weather-cloud: #dceaf5;
-  --weather-sun: #f6d59e;
-  --weather-ice: #aee6ff;
-  --weather-moon: #c5cdf6;
+  --ink: #fff;
+  --ink-soft: rgb(255 255 255 / .82);
+  --ink-muted: rgb(255 255 255 / .62);
+  --line: rgb(255 255 255 / .13);
+  --glass: rgb(20 46 74 / .36);
+  --bar: rgb(22 44 68 / .92);
+  --glass-border: rgb(255 255 255 / .16);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 20px 48px -24px rgb(4 18 36 / .6);
+  --control: rgb(255 255 255 / .08);
+  --control-hover: rgb(255 255 255 / .16);
+  --text-glow: 0 2px 22px rgb(8 28 52 / .38);
+  --weather-cloud: #e7f1fa;
+  --weather-sun: #ffcf70;
+  --weather-ice: #9ddfff;
+  --weather-moon: #d4daff;
   --weather-accent: var(--weather-cloud);
-  --forecast-upper: #13395666;
-  --forecast-middle: #113351d9;
-  --forecast-lower: #102e4bf2;
-  --forecast-glass: #142e49ab;
-  --forecast-tooltip: #1b354e;
-  --matte-surface: #1c3448;
 }
 
 .weather-app[data-day="true"][data-scene="clear"] {
   --weather-accent: var(--weather-sun);
-  --forecast-upper: #3b536166;
-  --forecast-middle: #233b4fdc;
-  --forecast-lower: #1c3145f2;
-  --forecast-glass: #233b51b8;
-  --forecast-tooltip: #293c4c;
-  --matte-surface: #233949;
+  --glass: rgb(18 62 106 / .32);
 }
 
-.weather-app[data-day="true"]:is([data-scene="rain"], [data-scene="snow"], [data-scene="storm"]) {
-  --forecast-upper: #193c5066;
-  --forecast-middle: #14384cde;
-  --forecast-lower: #112d40f2;
-  --forecast-glass: #133349b8;
-  --forecast-tooltip: #1a384c;
-  --matte-surface: #1a3446;
+.weather-app[data-day="true"][data-scene="clouds"] { --glass: rgb(30 52 76 / .38); }
+.weather-app[data-day="true"][data-scene="snow"] { --glass: rgb(28 50 74 / .4); }
+.weather-app[data-day="true"][data-scene="fog"] { --glass: rgb(38 54 70 / .42); }
+
+.weather-app[data-day="true"]:is([data-scene="rain"], [data-scene="storm"]) {
+  --glass: rgb(12 32 50 / .44);
 }
 
 .weather-app[data-day="false"] {
   --weather-accent: var(--weather-moon);
-  --forecast-upper: #111e3666;
-  --forecast-middle: #0d1b33de;
-  --forecast-lower: #0a1528f5;
-  --forecast-glass: #132640b8;
-  --forecast-tooltip: #1a2d48;
-  --matte-surface: #14243a;
-  --muted: #cedaf0;
+  --glass: rgb(16 26 58 / .48);
+  --bar: rgb(12 20 46 / .94);
+  --glass-border: rgb(196 210 255 / .14);
+  --text-glow: 0 2px 26px rgb(2 8 24 / .5);
 }
 
 .weather-app:is([data-scene="rain"], [data-scene="snow"], [data-scene="storm"]) {
